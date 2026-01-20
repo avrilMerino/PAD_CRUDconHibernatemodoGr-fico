@@ -28,8 +28,7 @@ public class Main extends JFrame {
 
         add(tabs, BorderLayout.CENTER);
 
-        // Si corriges el DAO para NO cerrar SessionFactory en cada método,
-        // entonces sí conviene cerrarla aquí al salir:
+        // Cierra la SessionFactory al salir (solo si tu DAO NO la cierra en cada método)
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowClosing(java.awt.event.WindowEvent e) {
@@ -78,17 +77,18 @@ public class Main extends JFrame {
 
             BigDecimal salario;
             int deptNo;
+
             try {
                 salario = new BigDecimal(tfSalario.getText().trim());
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Salario inválido. Ej: 1200.50");
+                JOptionPane.showMessageDialog(this, "Salario inválido. Ejemplo: 1200.50");
                 return;
             }
 
             try {
                 deptNo = Integer.parseInt(tfDeptNo.getText().trim());
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "DeptNo inválido (tiene que ser número).");
+                JOptionPane.showMessageDialog(this, "DeptNo inválido (tiene que ser un número).");
                 return;
             }
 
@@ -99,18 +99,22 @@ public class Main extends JFrame {
                 @Override
                 protected String doInBackground() {
                     Departamento dep = dao.buscarDepartamentoPorId(deptNo);
-                    if (dep == null) return "❌ No existe departamento con id " + deptNo;
+                    if (dep == null) {
+                        return "No existe departamento con id " + deptNo;
+                    }
 
                     Empleado emp = new Empleado(nombre, apellido, oficio, LocalDate.now(), salario, dep);
                     dao.insertarEmpleado(emp);
-                    return "✅ Empleado insertado correctamente en dept " + dep.getDeptNo();
+                    return "Empleado insertado correctamente. Departamento: " + dep.getDeptNo();
                 }
 
                 @Override
                 protected void done() {
                     try {
-                        feedback.append(get());
-                        if (feedback.getText().contains("✅")) {
+                        String msg = get();
+                        feedback.append(msg);
+
+                        if (msg.startsWith("Empleado insertado correctamente")) {
                             tfNombre.setText("");
                             tfApellido.setText("");
                             tfOficio.setText("");
@@ -118,7 +122,7 @@ public class Main extends JFrame {
                             tfDeptNo.setText("");
                         }
                     } catch (Exception ex) {
-                        feedback.append("❌ Error: " + ex.getMessage());
+                        feedback.append("Error: " + ex.getMessage());
                     } finally {
                         btnCrear.setEnabled(true);
                     }
@@ -155,7 +159,7 @@ public class Main extends JFrame {
             try {
                 id = Integer.parseInt(tfId.getText().trim());
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "ID inválido (número).");
+                JOptionPane.showMessageDialog(this, "ID inválido (tiene que ser un número).");
                 return;
             }
 
@@ -173,10 +177,10 @@ public class Main extends JFrame {
                     try {
                         Empleado emp = get();
                         if (emp == null) {
-                            out.setText("❌ No existe empleado con id " + id);
+                            out.setText("No existe empleado con id " + id);
                         } else {
                             out.setText(
-                                    "✅ Empleado encontrado\n" +
+                                    "Empleado encontrado\n" +
                                             "ID: " + emp.getEmpNo() + "\n" +
                                             "Nombre: " + emp.getNombre() + "\n" +
                                             "Apellido: " + emp.getApellido() + "\n" +
@@ -188,7 +192,7 @@ public class Main extends JFrame {
                             );
                         }
                     } catch (Exception ex) {
-                        out.setText("❌ Error: " + ex.getMessage());
+                        out.setText("Error: " + ex.getMessage());
                     } finally {
                         btnBuscar.setEnabled(true);
                     }
@@ -243,7 +247,7 @@ public class Main extends JFrame {
             try {
                 id = Integer.parseInt(tfId.getText().trim());
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "ID inválido (número).");
+                JOptionPane.showMessageDialog(this, "ID inválido (tiene que ser un número).");
                 return;
             }
 
@@ -263,7 +267,7 @@ public class Main extends JFrame {
                         cargado[0] = emp;
 
                         if (emp == null) {
-                            status.setText("❌ No existe empleado con id " + id);
+                            status.setText("No existe empleado con id " + id);
                             btnGuardar.setEnabled(false);
                             return;
                         }
@@ -274,11 +278,11 @@ public class Main extends JFrame {
                         tfSalario.setText(emp.getSalario() != null ? emp.getSalario().toString() : "");
                         tfDeptNo.setText(emp.getDepartamento() != null ? String.valueOf(emp.getDepartamento().getDeptNo()) : "");
 
-                        status.setText("✅ Edita y pulsa Guardar.");
+                        status.setText("Empleado cargado. Edita y pulsa Guardar.");
                         btnGuardar.setEnabled(true);
 
                     } catch (Exception ex) {
-                        status.setText("❌ Error: " + ex.getMessage());
+                        status.setText("Error: " + ex.getMessage());
                         btnGuardar.setEnabled(false);
                     } finally {
                         btnCargar.setEnabled(true);
@@ -292,12 +296,14 @@ public class Main extends JFrame {
 
             BigDecimal salario;
             int deptNo;
+
             try {
                 salario = new BigDecimal(tfSalario.getText().trim());
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Salario inválido.");
                 return;
             }
+
             try {
                 deptNo = Integer.parseInt(tfDeptNo.getText().trim());
             } catch (Exception ex) {
@@ -316,7 +322,9 @@ public class Main extends JFrame {
                 @Override
                 protected String doInBackground() {
                     Departamento dep = dao.buscarDepartamentoPorId(deptNo);
-                    if (dep == null) return "❌ No existe departamento " + deptNo;
+                    if (dep == null) {
+                        return "No existe departamento " + deptNo;
+                    }
 
                     Empleado emp = cargado[0];
                     emp.setNombre(nombre);
@@ -326,7 +334,7 @@ public class Main extends JFrame {
                     emp.setDepartamento(dep);
 
                     dao.actualizarEmpleado(emp);
-                    return "✅ Cambios guardados correctamente.";
+                    return "Cambios guardados correctamente.";
                 }
 
                 @Override
@@ -334,7 +342,7 @@ public class Main extends JFrame {
                     try {
                         status.setText(get());
                     } catch (Exception ex) {
-                        status.setText("❌ Error: " + ex.getMessage());
+                        status.setText("Error: " + ex.getMessage());
                     } finally {
                         btnGuardar.setEnabled(true);
                     }
@@ -372,7 +380,7 @@ public class Main extends JFrame {
             try {
                 id = Integer.parseInt(tfId.getText().trim());
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "ID inválido (número).");
+                JOptionPane.showMessageDialog(this, "ID inválido (tiene que ser un número).");
                 return;
             }
 
@@ -391,10 +399,12 @@ public class Main extends JFrame {
                 @Override
                 protected String doInBackground() {
                     Empleado emp = dao.buscarPorId(id);
-                    if (emp == null) return "❌ No existe empleado con id " + id;
+                    if (emp == null) {
+                        return "No existe empleado con id " + id;
+                    }
 
                     dao.borrarEmpleado(emp);
-                    return "✅ Empleado borrado correctamente.";
+                    return "Empleado borrado correctamente.";
                 }
 
                 @Override
@@ -402,7 +412,7 @@ public class Main extends JFrame {
                     try {
                         out.setText(get());
                     } catch (Exception ex) {
-                        out.setText("❌ Error: " + ex.getMessage());
+                        out.setText("Error: " + ex.getMessage());
                     } finally {
                         btnBorrar.setEnabled(true);
                     }
